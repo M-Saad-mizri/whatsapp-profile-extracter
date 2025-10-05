@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Profile Picture Extractor</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        header {
+            background: #25d366;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        main {
+            max-width: 700px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+        }
+
+        h2 {
+            text-align: center;
+            color: #25d366;
+        }
+
+        form {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        input {
+            padding: 0.8rem;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100%;
+        }
+
+        button {
+            background: #25d366;
+            color: white;
+            border: none;
+            padding: 0.9rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #1ebe5d;
+        }
+
+        .preview {
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .preview img {
+            max-width: 250px;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .error {
+            color: #e63946;
+            background: #ffe8e8;
+            padding: 0.8rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: #777;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>WhatsApp Profile Picture Extractor</h1>
+    </header>
+
+    <main>
+        <h2>Fetch WhatsApp DP Instantly</h2>
+        <p>
+            Enter a valid WhatsApp number (with country code) to fetch the user's profile picture.
+            <br><strong>Format:</strong> +92XXXXXXXXXX (without 0 after country code)
+        </p>
+
+        <form id="fetchForm">
+            <input type="text" id="phoneInput" placeholder="+92XXXXXXXXXX" required>
+            <button type="submit">Fetch Profile Picture</button>
+        </form>
+
+        <div id="message"></div>
+
+        <div class="preview" id="previewContainer" style="display: none;">
+            <img id="profileImage" alt="Profile Picture" crossorigin="anonymous">
+            <br>
+            <button id="downloadBtn">Download</button>
+        </div>
+    </main>
+
+    <footer>
+        &copy; 2025 WhatsApp Info Extractor | For educational and responsible use only.
+    </footer>
+
+    <script>
+        document.getElementById('fetchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const phone = document.getElementById('phoneInput').value.trim();
+            const msgDiv = document.getElementById('message');
+            const preview = document.getElementById('previewContainer');
+            const img = document.getElementById('profileImage');
+
+            msgDiv.innerHTML = '';
+            preview.style.display = 'none';
+
+            const regex = /^\+\d{11,15}$/;
+            if (!regex.test(phone)) {
+                msgDiv.innerHTML = '<div class="error">❌ Invalid number format. Please use +92XXXXXXXXXX (without 0).</div>';
+                return;
+            }
+
+            msgDiv.innerHTML = '<div>⏳ Fetching profile picture, please wait...</div>';
+
+            const url = `https://whatsapp-data.p.rapidapi.com/wspicture?phone=${phone.replace('+', '')}`;
+            const options = {
+                method: 'GET',
+                headers: {
+                    'x-rapidapi-key': 'd0b6260dacmsh68b598649489698p1a50f5jsn676f3d187779',
+                    'x-rapidapi-host': 'whatsapp-data.p.rapidapi.com'
+                }
+            };
+
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) throw new Error('Failed to fetch data');
+                const result = await response.text();
+
+                if (!result.startsWith('http')) throw new Error('Invalid response received');
+
+                img.src = result;
+                preview.style.display = 'block';
+                msgDiv.innerHTML = '<div style="color:green;">✅ Profile picture fetched successfully!</div>';
+
+            } catch (error) {
+                console.error(error);
+                let errorMsg = error.message;
+                if (error.response) {
+                    errorMsg = await error.response.text();
+                }
+                msgDiv.innerHTML = `<div class="error">⚠️ ${errorMsg}. The user has either not set a profile picture or has restricted permissions.</div>;`
+            }
+        });
+
+        // Download as PNG using canvas
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const img = document.getElementById('profileImage');
+            if (!img.src) return;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            ctx.drawImage(img, 0, 0);
+
+            const link = document.createElement('a');
+            link.download = 'whatsapp_profile.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    </script>
+
+</body>
+
+</html>
